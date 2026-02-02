@@ -26,7 +26,7 @@ export async function POST(req: Request) {
   });
 
   const result = streamText({
-    model: openai('google/gemini-3-pro-preview'),
+    model: openai.chat('google/gemini-3-pro-preview'),
     messages: coreMessages,
   });
 
