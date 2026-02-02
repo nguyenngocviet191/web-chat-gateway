@@ -11,9 +11,23 @@ const openai = createOpenAI({
 export async function POST(req: Request) {
   const { messages } = await req.json();
 
+  // Convert Vercel AI SDK v6+ UIMessages (parts) to standard ModelMessages (content)
+  const coreMessages = messages.map((m: any) => {
+    if (m.parts && !m.content) {
+      return {
+        ...m,
+        content: m.parts
+          .filter((p: any) => p.type === 'text')
+          .map((p: any) => p.text)
+          .join(''),
+      };
+    }
+    return m;
+  });
+
   const result = streamText({
     model: openai('google/gemini-3-pro-preview'),
-    messages,
+    messages: coreMessages,
   });
 
   return result.toTextStreamResponse();
