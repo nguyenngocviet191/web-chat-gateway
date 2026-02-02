@@ -1,11 +1,13 @@
 'use client';
 
-import { useChat } from 'ai/react';
+import { useChat } from '@ai-sdk/react';
 import { Send, Bot, User, Terminal } from 'lucide-react';
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 
 export default function Chat() {
-  const { messages, input, handleInputChange, handleSubmit, isLoading } = useChat();
+  const { messages, sendMessage, status } = useChat();
+  const isLoading = status === 'submitted' || status === 'streaming';
+  const [input, setInput] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -15,6 +17,31 @@ export default function Chat() {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInput(e.target.value);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!input.trim()) return;
+    
+    const term = input;
+    setInput('');
+    await sendMessage({ text: term });
+  };
+
+  // Helper to render message content safely
+  const renderContent = (m: any) => {
+    if (typeof m.content === 'string') return m.content;
+    if (Array.isArray(m.parts)) {
+      return m.parts
+        .filter((part: any) => part.type === 'text')
+        .map((part: any) => part.text)
+        .join('');
+    }
+    return JSON.stringify(m);
+  };
 
   return (
     <div className="flex flex-col h-screen bg-gray-950 text-gray-100 font-mono">
@@ -57,7 +84,7 @@ export default function Chat() {
                 )}
               </div>
               <div className="whitespace-pre-wrap leading-relaxed">
-                {m.content}
+                {renderContent(m)}
               </div>
             </div>
           </div>
